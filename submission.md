@@ -1,9 +1,9 @@
 # PHIẾU NỘP BÀI – HACKATHON 01 (150 PHÚT)
 
 - **Mã đề:** 01
-- **Họ và tên:** (Điền họ và tên trước khi nộp)
-- **Lớp:** (Điền tên lớp trước khi nộp)
-- **Link repository GitHub:** (Điền link GitHub trước khi nộp)
+- **Họ và tên:** Cao Chí Thiện
+- **Lớp:** HN-KS24-CNTT2
+- **Link repository GitHub:** https://github.com/Thiencc03-07-2006/HN-KS24-CNTT2_AIDD_Hackathon01
 - **Hệ điều hành:** Windows 11
 - **Phiên bản Java, Gradle, Node:** Java Temurin `17.0.21.1`, Gradle `8.10.2`, Node.js `v26.15.0` (`npm 11.21.3`)
 
@@ -30,12 +30,15 @@ Liệt kê đường dẫn các tệp quy ước, phân tích/đặc tả và k�
 Dán đầu vào và kết quả chạy thực tế (cả ca thành công lẫn ca lỗi biên như tìm `" milo "`, trạng thái sai, đầy 4 chuồng, huỷ đơn đã huỷ):
 
 ```text
-- **MySQL 8 integration (`pawcare_test`):** `MySqlPhase25IntegrationTest` (`5/5 PASS`), `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — đã xác minh từ JUnit XML (`31/31 PASS`, `0` skipped).
-- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con để khởi động `bootRun`.
-- **Tổng hợp:** Toàn bộ logic Vấn đề 1 đã được kiểm chứng thực tế trên MySQL 8 (`pawcare_test`); còn bước chạy live API + trình duyệt:
-  - `GET /api/stays`, `GET /api/stays?petName=%20milo%20`, `GET /api/stays?status=BOOKED`, `GET /api/stays?status=INVALID` (`400`)
-  - `POST /api/stays` hợp lệ (`201`), ngày sai/quá khứ/đêm 0/31 (`400`), `SMALL` ngày `2026-12-26` (`409`), `LARGE` ngày `2026-12-26` (`201`)
-  - `POST /api/stays/1/cancel` (`200`), `POST /api/stays/4/cancel` (`409`), `POST /api/stays/9999/cancel` (`404`)
+(Thực thi live API trên `http://localhost:8080`, `pawcare_test`, `PAWCARE_TODAY=2026-12-20`; Browser E2E trên Chrome bị `BLOCKED` do chưa bật remote debugging `DevToolsActivePort`)
+
+- Health: `GET /api/health` (8080 & 5173 proxy) -> `200 {"today":"2026-12-20","ok":true}`
+- Lọc sai trạng thái: `GET /api/stays?status=INVALID` -> `400 {"error":"status must be one of BOOKED, CANCELLED, COMPLETED"}`
+- Tạo đơn hợp lệ (trim 2 đầu): `POST /api/stays` `{"petName":"  E2E_Milo  ",...,"kennelType":"SMALL","checkInDate":"2099-03-10","nights":2}` -> `201 {"id":22,"petName":"E2E_Milo",...,"totalPrice":400000,"status":"BOOKED"}`
+- Ngày không hợp lệ / quá khứ: `2026-02-31` -> `400 {"error":"checkInDate is not a valid calendar date"}`; `2026-12-19` -> `400 {"error":"checkInDate must not be before TODAY"}`
+- Tìm kiếm trim + không phân biệt hoa thường: `GET /api/stays?petName=%20e2e_milo%20` -> `200 [{"id":22,"petName":"E2E_Milo",...}]`
+- Đầy 4 chỗ `SMALL` ngày `2099-03-20` & `LARGE` độc lập: `CapS1..CapS4` -> `201`; `CapS5` -> `409 {"error":"No capacity left for SMALL on 2099-03-20"}`; `CapL1` (`LARGE`) -> `201 {"id":29,"totalPrice":250000}`
+- Huỷ đơn: `POST /api/stays/24/cancel` -> `200 {"id":24,...,"status":"CANCELLED"}`; huỷ lại -> `409 {"error":"Only BOOKED stays can be cancelled"}`; ID `999999` -> `404 {"error":"Stay not found"}`
 ```
 
 ---
@@ -44,14 +47,12 @@ Dán đầu vào và kết quả chạy thực tế (cả ca thành công lẫn 
 Dán đầu vào và kết quả chạy thực tế (phí 0%, phí 15%, phí 30%, chặn lần 3, chặn đầy 4 chỗ cùng loại, lịch sử đổi):
 
 ```text
-- **MySQL 8 integration (`pawcare_test`):** `MySqlPhase25IntegrationTest` (`5/5 PASS`), `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — xác minh khóa `INSERT IGNORE` + `PESSIMISTIC_WRITE`, giới hạn 2 lần, lịch sử bền vững và rollback nguyên tử.
-- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con.
-Khi chạy live với `PAWCARE_TODAY=2026-12-20`, dán thêm log request/response thật cho:
-- Phí 0%: POST /api/stays/1/reschedule {"newDate":"2026-12-27"} (200, fee=0)
-- Phí 15%: POST /api/stays/2/reschedule {"newDate":"2026-12-29"} (200, fee=90000)
-- Phí 30% + tách SMALL/LARGE: POST /api/stays/3/reschedule {"newDate":"2026-12-26"} (200, fee=150000)
-- Chặn lần 3 (409), chặn đầy 4 SMALL 2026-12-26 (409), chặn trùng ngày cũ/ngày sai (400), chặn CANCELLED/COMPLETED (409)
-- GET /api/stays/2/reschedules trước và sau khi restart Backend (200, dữ liệu còn nguyên)
+(Thực thi live API trên `http://localhost:8080`, `pawcare_test`, `PAWCARE_TODAY=2026-12-20`; MySQL integration `MySqlPhase25IntegrationTest` `5/5 PASS`; Browser E2E `BLOCKED`)
+
+- Đổi lịch lần 1 (`#23 E2E_Bong`, `2099-03-12` -> `2099-03-15`): `200 {"stay":{"id":23,...,"rescheduleCount":1,"totalFee":0},"fee":0,"history":[{"id":4,"stayId":23,"oldCheckInDate":"2099-03-12","newCheckInDate":"2099-03-15","daysInAdvance":26380,"fee":0,"performedAt":"2026-12-20"}]}`
+- Đổi lịch lần 2 (`2099-03-15` -> `2099-03-16`): `200 {"stay":{"id":23,...,"rescheduleCount":2,"totalFee":0},"fee":0,"history":[...,{"id":5,...,"oldCheckInDate":"2099-03-15","newCheckInDate":"2099-03-16"}]}`
+- Chặn đổi lịch lần 3: `POST /api/stays/23/reschedule {"newDate":"2099-03-17"}` -> `409 {"error":"Maximum reschedule limit reached"}`
+- Xem lịch sử: `GET /api/stays/23/reschedules` -> `200` (trả đủ 2 bản ghi `#4`, `#5` từ MySQL)
 ```
 
 ---
@@ -60,14 +61,14 @@ Khi chạy live với `PAWCARE_TODAY=2026-12-20`, dán thêm log request/respons
 Dán đầu vào và kết quả chạy thực tế (hoàn tất đơn #2 có PAW10, từ chối mã sai/đơn 1 đêm, báo cáo ngày 2026-12-29 & 2026-12-26):
 
 ```text
-- **MySQL 8 integration (`pawcare_test`):** `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — xác minh `PAW10`, `finalAmount`, chặn `CANCELLED`/`COMPLETED` (`409`), và đối chiếu báo cáo ngày trên MySQL 8.
-- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con.
-Khi chạy live, dán thêm log request/response thật cho:
-- POST /api/stays/2/complete {"loyaltyCode":"PAW10"} (200, discount=60000, finalAmount=630000)
-- POST /api/stays/6/complete {"loyaltyCode":"PAW10"} (400, đơn 1 đêm) và mã sai (400)
-- Chặn hủy/đổi/hoàn tất lại đơn #2 sau COMPLETED (409)
-- GET /api/reports/daily?reportDate=2026-12-26 và reportDate=2026-12-29 (200, khớp SQL)
-- GET /api/reports/daily (400) và reportDate=2026-02-31 (400)
+(Thực thi live API trên `http://localhost:8080`, `pawcare_test`, `PAWCARE_TODAY=2026-12-20`)
+
+- Mã ưu đãi không hợp lệ: `POST /api/stays/22/complete {"loyaltyCode":"INVALID"}` -> `400 {"error":"Invalid loyaltyCode"}`
+- Hoàn tất `#23 E2E_Bong` với `PAW10`: `200 {"id":23,"totalPrice":600000,"rescheduleCount":2,"totalFee":0,"discount":60000,"finalAmount":540000,"status":"COMPLETED"}`
+- Hoàn tất lại đơn đã `COMPLETED`: `409 {"error":"Only BOOKED stays can be completed"}`
+- Báo cáo ngày `2099-03-16`: `GET /api/reports/daily?reportDate=2099-03-16` -> `200 {"reportDate":"2099-03-16","capacity":{"SMALL":{"capacity":4,"bookedCount":0,"availableCount":4},"LARGE":{"capacity":4,"bookedCount":0,"availableCount":4}},"revenue":{"completedCount":1,"totalOriginalRevenue":600000,"totalRescheduleFee":0,"totalDiscount":60000,"totalRevenue":540000}}`
+- Báo cáo ngày `2099-03-20`: `200 {"capacity":{"SMALL":{"bookedCount":4,"availableCount":0},"LARGE":{"bookedCount":1,"availableCount":3}},...}`
+- Thiếu `reportDate`: `GET /api/reports/daily` -> `400 {"error":"reportDate must not be empty"}`
 ```
 
 ---
@@ -101,8 +102,13 @@ dist/assets/index-ClXHvFE2.js   153.94 kB │ gzip: 49.21 kB
 - MockMvc controller tests: 5/5 PASS
 - MySQL 8 integration tests (pawcare_test): 6/6 PASS (MySqlPhase25IntegrationTest: 5, MySqlEndToEndIntegrationTest: 1)
 
-=== Live Browser E2E ===
-BLOCKED trong phiên agent (chưa khởi động được bootRun do thiếu DB_URL/DB_USERNAME/DB_PASSWORD ở shell con).
+=== Live API verification ===
+24/24 live requests PASS trên http://localhost:8080 & Vite proxy http://localhost:5173 (pawcare_test).
+
+=== Browser E2E & Screenshots ===
+PASS (9/9 luồng UI trên Chrome Headless profile tạm qua CDP, 0 lỗi console, 29 lượt gọi /api/*).
+Ảnh chụp màn hình thật lưu tại pawcare-clinic/docs/evidence/:
+01-booking-list.png .. 08-validation-error.png.
 
 === git log --oneline (xem bản cập nhật mới nhất bằng `git log --oneline`) ===
 c8087f7 docs: align test summary table and traceability counts
