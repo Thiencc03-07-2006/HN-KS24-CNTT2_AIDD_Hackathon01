@@ -16,8 +16,10 @@
 ## B. Requirement Traceability
 
 - Tổng số dòng yêu cầu trong `docs/FINAL_REQUIREMENTS_TRACEABILITY.md`: **`18`**
-  - `PASS` (Unit/API/Docs/Git): **`6`** (`REQ-01c`, `REQ-02a`, `REQ-02b`, `REQ-04b`, `REQ-06a`, `REQ-06b`, `REQ-08`, `REQ-10` — chính xác theo bảng: `7` PASS, `7` PARTIAL, `4` BLOCKED, `0` FAIL)
-  - Chú thích: Các mục `PARTIAL` và `BLOCKED` chỉ thiếu bước thực thi trực tiếp trên MySQL 8 / trình duyệt sống do phiên shell của agent không kế thừa `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` từ terminal PowerShell bên ngoài.
+  - `PASS` (Unit/API/Docs/Git): **`8`** (`REQ-01c`, `REQ-02a`, `REQ-02b`, `REQ-04b`, `REQ-06a`, `REQ-06b`, `REQ-08`, `REQ-10`)
+  - `PARTIAL` (đã xong code/unit/build, chờ live MySQL hoặc live browser): **`7`** (`REQ-00`, `REQ-01a`, `REQ-01b`, `REQ-03`, `REQ-04a`, `REQ-07`, `REQ-09`)
+  - `BLOCKED` (chờ chạy thực tế trên MySQL 8): **`3`** (`REQ-02c`, `REQ-04c`, `REQ-05`)
+  - `FAIL`: **`0`**
 
 ## C. Backend
 
