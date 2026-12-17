@@ -1,13 +1,15 @@
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 24px auto;
   padding: 0 16px;
   color: #1e293b;
   background: #f8fafc;
 }
 h1 { color: #b91c1c; margin-bottom: 4px; }
+h4 { margin: 0 0 8px 0; color: #0f172a; }
 .meta { color: #64748b; margin-bottom: 20px; font-size: 14px; }
+.muted { color: #64748b; font-size: 14px; }
 .card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -22,6 +24,7 @@ h1 { color: #b91c1c; margin-bottom: 4px; }
 }
 .filter-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -38,10 +41,54 @@ button {
   cursor: pointer;
   font-weight: 600;
 }
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 button.secondary { background: #475569; margin-right: 4px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
 th { background: #f1f5f9; }
 .banner { padding: 10px; border-radius: 6px; margin-bottom: 12px; }
 .banner.ok { background: #dcfce7; color: #166534; }
 .banner.err { background: #fee2e2; color: #991b1b; }
+.action-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-BOOKED { background: #dbeafe; color: #1e40af; }
+.badge-CANCELLED { background: #fee2e2; color: #991b1b; }
+.badge-COMPLETED { background: #dcfce7; color: #166534; }
+.inline-panel {
+  margin-top: 14px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.report-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px;
+}
+.report-box p { margin: 4px 0; font-size: 14px; }
+@media (max-width: 768px) {
+  .form-grid, .report-grid { grid-template-columns: 1fr; }
+}
