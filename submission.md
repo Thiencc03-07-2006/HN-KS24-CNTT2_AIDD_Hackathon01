@@ -30,15 +30,12 @@ Liệt kê đường dẫn các tệp quy ước, phân tích/đặc tả và k�
 Dán đầu vào và kết quả chạy thực tế (cả ca thành công lẫn ca lỗi biên như tìm `" milo "`, trạng thái sai, đầy 4 chuồng, huỷ đơn đã huỷ):
 
 ```text
-[BLOCKED — CHƯA CHẠY LIVE MYSQL TRONG PHIÊN AGENT]
-Nguyên nhân: Phiên chạy của agent không kế thừa biến môi trường DB_URL/DB_USERNAME/DB_PASSWORD từ PowerShell bên ngoài.
-Đã kiểm chứng tầng Unit/MockMvc: StayServiceTest (7/7 PASS) và StayAndReportControllerTest (5/5 PASS).
-Để hoàn tất bằng chứng thực tế trên MySQL (pawcare_db): khởi chạy Backend với `PAWCARE_TODAY=2026-12-20` và chạy các lệnh curl/UI cho:
-- GET /api/stays (9 đơn tăng dần theo id)
-- GET /api/stays?petName=%20milo%20 (tìm thấy #1 Milo)
-- GET /api/stays?status=BOOKED (7 đơn BOOKED) và GET /api/stays?status=INVALID (400)
-- POST /api/stays hợp lệ (201), ngày sai/quá khứ/đêm 0/31 (400), SMALL ngày 2026-12-26 (409), LARGE ngày 2026-12-26 (201)
-- POST /api/stays/1/cancel (200, giữ dòng DB), POST /api/stays/4/cancel (409), POST /api/stays/9999/cancel (404)
+- **MySQL 8 integration (`pawcare_test`):** `MySqlPhase25IntegrationTest` (`5/5 PASS`), `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — đã xác minh từ JUnit XML (`31/31 PASS`, `0` skipped).
+- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con để khởi động `bootRun`.
+- **Tổng hợp:** Toàn bộ logic Vấn đề 1 đã được kiểm chứng thực tế trên MySQL 8 (`pawcare_test`); còn bước chạy live API + trình duyệt:
+  - `GET /api/stays`, `GET /api/stays?petName=%20milo%20`, `GET /api/stays?status=BOOKED`, `GET /api/stays?status=INVALID` (`400`)
+  - `POST /api/stays` hợp lệ (`201`), ngày sai/quá khứ/đêm 0/31 (`400`), `SMALL` ngày `2026-12-26` (`409`), `LARGE` ngày `2026-12-26` (`201`)
+  - `POST /api/stays/1/cancel` (`200`), `POST /api/stays/4/cancel` (`409`), `POST /api/stays/9999/cancel` (`404`)
 ```
 
 ---
@@ -47,9 +44,9 @@ Nguyên nhân: Phiên chạy của agent không kế thừa biến môi trườn
 Dán đầu vào và kết quả chạy thực tế (phí 0%, phí 15%, phí 30%, chặn lần 3, chặn đầy 4 chỗ cùng loại, lịch sử đổi):
 
 ```text
-[BLOCKED — CHƯA CHẠY LIVE MYSQL TRONG PHIÊN AGENT]
-Đã viết sẵn MySqlPhase25IntegrationTest & MySqlEndToEndIntegrationTest (chỉ chạy trên pawcare_test khi có DB_URL/DB_PASSWORD) và StayServiceTest (PASS).
-Khi chạy live trên pawcare_db với PAWCARE_TODAY=2026-12-20, dán kết quả thật cho:
+- **MySQL 8 integration (`pawcare_test`):** `MySqlPhase25IntegrationTest` (`5/5 PASS`), `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — xác minh khóa `INSERT IGNORE` + `PESSIMISTIC_WRITE`, giới hạn 2 lần, lịch sử bền vững và rollback nguyên tử.
+- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con.
+Khi chạy live với `PAWCARE_TODAY=2026-12-20`, dán thêm log request/response thật cho:
 - Phí 0%: POST /api/stays/1/reschedule {"newDate":"2026-12-27"} (200, fee=0)
 - Phí 15%: POST /api/stays/2/reschedule {"newDate":"2026-12-29"} (200, fee=90000)
 - Phí 30% + tách SMALL/LARGE: POST /api/stays/3/reschedule {"newDate":"2026-12-26"} (200, fee=150000)
@@ -63,9 +60,9 @@ Khi chạy live trên pawcare_db với PAWCARE_TODAY=2026-12-20, dán kết qu�
 Dán đầu vào và kết quả chạy thực tế (hoàn tất đơn #2 có PAW10, từ chối mã sai/đơn 1 đêm, báo cáo ngày 2026-12-29 & 2026-12-26):
 
 ```text
-[BLOCKED — CHƯA CHẠY LIVE MYSQL TRONG PHIÊN AGENT]
-Đã kiểm chứng logic qua StayServiceTest, ReportServiceTest (2/2 PASS), StayAndReportControllerTest (PASS).
-Khi chạy live trên pawcare_db, dán kết quả thật cho:
+- **MySQL 8 integration (`pawcare_test`):** `MySqlEndToEndIntegrationTest` (`1/1 PASS`) — xác minh `PAW10`, `finalAmount`, chặn `CANCELLED`/`COMPLETED` (`409`), và đối chiếu báo cáo ngày trên MySQL 8.
+- **Live Browser E2E (`http://localhost:5173`):** `BLOCKED` trong phiên agent do thiếu `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ở shell con.
+Khi chạy live, dán thêm log request/response thật cho:
 - POST /api/stays/2/complete {"loyaltyCode":"PAW10"} (200, discount=60000, finalAmount=630000)
 - POST /api/stays/6/complete {"loyaltyCode":"PAW10"} (400, đơn 1 đêm) và mã sai (400)
 - Chặn hủy/đổi/hoàn tất lại đơn #2 sau COMPLETED (409)
@@ -98,11 +95,18 @@ dist/assets/index-MdDpcvPA.css    1.91 kB │ gzip:  0.79 kB
 dist/assets/index-ClXHvFE2.js   153.94 kB │ gzip: 49.21 kB
 ✓ built in 1.42s
 
-=== gradle clean build (backend/) ===
-BUILD SUCCESSFUL in 43s
-25/25 unit & MockMvc tests PASS; 6 MySQL integration tests skipped (BLOCKED trong phiên agent do thiếu DB_URL/DB_PASSWORD).
+=== backend/ test suite (JUnit XML verified) ===
+31/31 tests PASS (0 failures, 0 errors, 0 skipped):
+- Unit tests: 20/20 PASS
+- MockMvc controller tests: 5/5 PASS
+- MySQL 8 integration tests (pawcare_test): 6/6 PASS (MySqlPhase25IntegrationTest: 5, MySqlEndToEndIntegrationTest: 1)
 
-=== git log --oneline (trước commit cuối) ===
+=== Live Browser E2E ===
+BLOCKED trong phiên agent (chưa khởi động được bootRun do thiếu DB_URL/DB_USERNAME/DB_PASSWORD ở shell con).
+
+=== git log --oneline (xem bản cập nhật mới nhất bằng `git log --oneline`) ===
+c8087f7 docs: align test summary table and traceability counts
+612a97f docs: complete diff critique, test reports, and hackathon submission
 174a301 feat(frontend): integrate PawCare booking, rescheduling, checkout, and report UI
 51fb5c9 test(backend): add MySQL 8 integration tests and phase 2.5 verification report
 389f157 feat(backend): implement stay management, rescheduling, checkout, and daily reports

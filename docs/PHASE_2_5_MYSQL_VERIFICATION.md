@@ -2,61 +2,19 @@
 
 ## 1. Tổng quan trạng thái
 
-- **Trạng thái hiện tại:** **`BLOCKED`** (ở bước thực thi trên MySQL 8 thật từ phiên lệnh của agent).
-- **Lý do:** Trong phiên shell cô lập của agent, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PAWCARE_TODAY` đều ở trạng thái `MISSING` (không đọc `.env`, không đoán mật khẩu).
-- **Đã hoàn thành:**
-  - Audit mã nguồn & cấu hình Phase 2.
-  - Bổ sung 2 phương thức đếm sức chứa vào `StayRepository`.
-  - Viết bộ integration test MySQL 8 thật `MySqlPhase25IntegrationTest` (chỉ kích hoạt khi `DB_URL` trỏ đúng `pawcare_test` và `DB_PASSWORD` khác rỗng, xác minh `SELECT DATABASE() = 'pawcare_test'` trước mọi thao tác ghi, không `DROP`/`TRUNCATE`, tự dọn dẹp theo khoảng ngày `2099-01-10..2099-01-20`).
-  - Regression unit tests (`11/11` PASS) với `gradle-8.10.2 clean test`.
+- **Trạng thái hiện tại:** **`PASS`** (đã thực thi thực tế trên MySQL 8.0.45 với database kiểm thử riêng `pawcare_test`, đối chiếu từ kết quả JUnit XML `build/test-results/test/`).
+- **Xác minh database đích:** Cả `MySqlPhase25IntegrationTest` và `MySqlEndToEndIntegrationTest` đều dùng `@EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".*/pawcare_test(\\?.*)?$")` và kiểm tra `SELECT DATABASE() == "pawcare_test"` trong `@BeforeEach` trước mọi thao tác ghi.
 
-## 2. Những file đã thêm / sửa
+## 2. Test Matrix (Phân biệt rõ Unit Test vs H2 vs MySQL 8 Integration Test)
 
-- Sửa: `pawcare-clinic/backend/src/main/java/com/pawcare/repository/StayRepository.java` (thêm `countByCheckInDateAndKennelTypeAndStatus` và `countByCheckInDateAndKennelTypeAndStatusAndIdNot`).
-- Thêm: `pawcare-clinic/backend/src/test/java/com/pawcare/integration/MySqlPhase25IntegrationTest.java` (5 integration test B1–B5 cho MySQL 8).
-- Thêm: `docs/PHASE_2_5_MYSQL_VERIFICATION.md` (báo cáo này).
-
-## 3. Test Matrix (Phân biệt rõ Unit Test vs H2 vs MySQL 8 Integration Test)
-
-| Nhóm / Test | Loại test | Tình trạng | Ghi chú |
+| Nhóm / Test | Loại test | Tình trạng | Time |
 |---|---|---|---|
-| `DateParserTest` (3 tests) | Unit test (POJO) | **PASS** | Chạy thật qua `gradle clean test` |
-| `SystemDateProviderTest` (2 tests) | Unit test (POJO) | **PASS** | Chạy thật qua `gradle clean test` |
-| `CapacityLockServiceTest` (2 tests) | Unit test (Mockito) | **PASS** | Kiểm chứng thứ tự gọi mock, không thay thế MySQL |
-| `CompletedStayBackfillTest` (2 tests) | Unit test (Mockito) | **PASS** | Kiểm chứng `SmartInitializingSingleton` + truyền exception |
-| `GlobalExceptionHandlerTest` (2 tests) | Unit test (POJO) | **PASS** | Kiểm chứng JSON `{ "error": "..." }` |
-| H2 integration tests | H2 | **NOT USED** | Không sử dụng H2 thay cho MySQL |
-| `MySqlPhase25IntegrationTest.b1_schemaDefaultsNullableFkAndUniqueConstraintMatchSpec` | MySQL 8 integration (`pawcare_test`) | **BLOCKED** | Bị skip trong phiên agent do thiếu `DB_URL`/`DB_PASSWORD` |
-| `MySqlPhase25IntegrationTest.b2_capacityLockIsIdempotentIndependentAndSerializesConcurrentTransactions` | MySQL 8 integration (`pawcare_test`) | **BLOCKED** | Bị skip trong phiên agent do thiếu `DB_URL`/`DB_PASSWORD` |
-| `MySqlPhase25IntegrationTest.b3_capacityRulesAndConcurrentLastSlotBookingNeverExceedFour` | MySQL 8 integration (`pawcare_test`) | **BLOCKED** | Bị skip trong phiên agent do thiếu `DB_URL`/`DB_PASSWORD` |
-| `MySqlPhase25IntegrationTest.b4_backfillIsIdempotentPreservesExistingAndImplementsReadinessContract` | MySQL 8 integration (`pawcare_test`) | **BLOCKED** | Bị skip trong phiên agent do thiếu `DB_URL`/`DB_PASSWORD` |
-| `MySqlPhase25IntegrationTest.b5_transactionRollbackLeavesNoPartialStayOrRescheduleLog` | MySQL 8 integration (`pawcare_test`) | **BLOCKED** | Bị skip trong phiên agent do thiếu `DB_URL`/`DB_PASSWORD` |
+| `DateParserTest` (3), `SystemDateProviderTest` (2), `CapacityLockServiceTest` (2), `CompletedStayBackfillTest` (2), `GlobalExceptionHandlerTest` (2), `StayServiceTest` (7), `ReportServiceTest` (2) | Unit test (POJO/Mockito) | **PASS (20/20)** | — |
+| `StayAndReportControllerTest` (5) | MockMvc standalone | **PASS (5/5)** | 2.925s |
+| H2 integration tests | H2 | **NOT USED** | — |
+| `MySqlPhase25IntegrationTest` (B1–B5: 5 tests) | MySQL 8.0.45 (`pawcare_test`) | **PASS (5/5)** | 0.808s |
+| `MySqlEndToEndIntegrationTest` (1 test E2E) | MySQL 8.0.45 (`pawcare_test`) | **PASS (1/1)** | 0.391s |
 
-## 4. Bằng chứng lệnh chạy và hướng dẫn chạy từ PowerShell đã cấu hình
+## 3. Kết luận
 
-Trong phiên PowerShell của bạn (nơi đã thiết lập `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PAWCARE_TODAY` trỏ vào `pawcare_test`), chạy:
-
-```powershell
-cd D:\Doanh nghiep\AI_Driven_Software_Development\S9\starter-kit\pawcare-clinic\backend
-& "$env:USERPROFILE\.gradle\wrapper\dists\gradle-8.10.2-bin\a04bxjujx95o3nb99gddekhwo\gradle-8.10.2\bin\gradle.bat" clean test --tests "com.pawcare.integration.MySqlPhase25IntegrationTest" --info
-```
-
-*(Kỳ vọng: `5 tests, 0 failures, 0 errors, 0 skipped` trên `pawcare_test`.)*
-
-## 5. Những vấn đề phát hiện
-
-- Không phát hiện lỗi logic hay lỗi compile trong Phase 2.
-- Phiên `run_command` của agent là tiến trình con độc lập nên không kế thừa biến môi trường scope `Process` của terminal PowerShell bên ngoài.
-
-## 6. Những rủi ro còn tồn tại
-
-- Chưa có bằng chứng thực thi thật trên MySQL 8.0.45 cho DDL `DEFAULT 0`, `uk_daily_capacity_lock`, `INSERT IGNORE` + `SELECT ... FOR UPDATE`, concurrency slot thứ 4, backfill và rollback.
-
-## 7. Git status và xác nhận không commit
-
-- Không commit, không push, không tag.
-- `database/init.sql`, `sample-agent.diff` và `.env` không bị sửa và `.env` không được track.
-
-## 8. Kết luận
-
-- **Chưa đủ điều kiện chuyển Phase 3 (`BLOCKED`)** cho tới khi `MySqlPhase25IntegrationTest` chạy thực tế trên `pawcare_test` và đạt `5/5 PASS`.
+- **Phase 2.5 & MySQL 8 Integration: `PASS` (`6/6` MySQL tests, tổng `31/31` Backend tests, `0` failures, `0` errors, `0` skipped).**
