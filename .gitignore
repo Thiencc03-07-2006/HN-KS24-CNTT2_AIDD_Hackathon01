@@ -1,0 +1,35 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Backend build and Gradle caches
+build/
+.gradle/
+pawcare-clinic/backend/build/
+pawcare-clinic/backend/.gradle/
+*.class
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+pawcare-clinic/frontend/node_modules/
+pawcare-clinic/frontend/dist/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+
+# IDE and OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
